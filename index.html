@@ -93,6 +93,8 @@ tbody tr:hover td { background: var(--panel2); }
 .bar span { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--bar); }
 .bar span.inf { background: var(--inf); }
 .fm { font-size: 12px; color: var(--text2); white-space: nowrap; }
+.fr { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.rpm-m { display: none; }
 .empty { padding: 40px 16px; text-align: center; color: var(--text3); }
 details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 28px; color: var(--text2); font-size: 14px; }
 details summary { cursor: pointer; font-weight: 700; color: var(--text); }
@@ -107,6 +109,7 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
   .fact { padding: 9px 10px; font-size: 12.5px; }
   .fact b { font-size: 13px; }
   .fm-col, .num, th.num-col { display: none; }
+  .rpm-m { display: inline; }
   td, th { padding: 8px 6px; }
   th { font-size: 10.5px; letter-spacing: .03em; }
   table { table-layout: fixed; }
@@ -134,7 +137,7 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
     <div class="facts">
       <div class="fact"><b>The number</b>The furthest distance, in studs, that two hits still kill. Higher is better.</div>
       <div class="fact"><b>Reading ranges</b><code>inf</code> any distance · <code>97+</code> from 97 on · <code>120–400</code> only in between</div>
-      <div class="fact"><b>Short list</b>Best setups only, no shotguns, no Gyrojets, no semi-only primaries, no joke ammo. Turn it off to see everything.</div>
+      <div class="fact"><b>Short list</b>Each gun's best setup, plus its default and conversions. Skips shotguns, snipers, DMRs and other rifles that can't fire auto or burst, Gyrojets and joke ammo. Turn it off to see everything.</div>
       <div class="fact"><b>Assumes your shots land</b>Recoil, fire rate and handling aren't counted. Shotguns count at 80% kill chance.</div>
     </div>
   </header>
@@ -142,7 +145,7 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
   <div class="controls" role="region" aria-label="Filters">
     <div class="row">
       <div class="kinds" id="kinds" role="group" aria-label="Kill types"></div>
-      <label class="switch" title="Best setups only: no shotguns, no Gyrojets, no semi-only primaries, no joke ammo"><input type="checkbox" id="shortList" checked> Short list</label>
+      <label class="switch" title="Each gun's best setup, plus its default and conversions"><input type="checkbox" id="shortList" checked> Short list</label>
     </div>
     <div class="row">
       <div class="chips" id="groupChips" aria-label="Gun type"></div>
@@ -160,8 +163,8 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
     <ul>
       <li><b>What counts:</b> two hits to the torso, one torso + one limb, two limbs, or two to the head. Every gun and conversion, every way to set it up (ammo, barrels, conversions, fire-mode mods) as its own row.</li>
       <li><b>Kill types:</b> with two or more switched on, each row is one real setup, with the barrel that works best in column order (torso first), sorted by the first kill type, then the next. With just one on, each row is the setup that gets that kill type furthest.</li>
-      <li><b>Left out everywhere:</b> snipers, DMRs and shotguns without full auto or burst, regular suppressors, joke attachments, admin and golden guns.</li>
-      <li><b>Short list:</b> also drops shotguns and pellet ammo, primaries that can't fire auto or burst, Gyrojets (their rockets get stronger with range), and blanks / darts / rubber ammo. Each gun keeps its default setup plus its single best setup, and the best setup of each conversion.</li>
+      <li><b>Left out everywhere:</b> regular suppressors, joke attachments, admin and golden guns.</li>
+      <li><b>Short list:</b> each gun's single best setup for the kill types you have on, plus its plain default and the best setup of each conversion. It skips shotguns and pellet ammo; snipers, DMRs and other rifles that can't fire full auto or burst (lever-action, revolver and semi-only rifles); Gyrojets, whose rockets get stronger with range; and blanks, darts and rubber ammo.</li>
       <li><b>Single bullets</b> are worked out from the damage fall-off. <b>Pellets</b> count only where two shots kill at least 80% of the time, with each pellet landing where it spreads. A range that only stops because the bullet despawns shows as <code>inf</code>.</li>
       <li>Made with RecoilSim, a fan-made recreation of the game's damage and recoil. A guide, not gospel.</li>
     </ul>
@@ -169,7 +172,7 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
   <footer id="foot"></footer>
 </div>
 
-<script src="data.js?v=73178a94c2"></script>
+<script src="data.js?v=1bafdd275b"></script>
 <script>
 (function () {
   "use strict";
@@ -263,6 +266,7 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
       out.sort(function (a, b) {
         var c;
         if (k === "gun") c = a.r.g.localeCompare(b.r.g) * dir;
+        else if (k === "fr") c = ((b.r.frm || 0) - (a.r.frm || 0)) * dir;
         else c = -cmpKeys(rangeKey(a.r.v[k]), rangeKey(b.r.v[k])) * dir;
         return c || a.i - b.i;
       });
@@ -285,11 +289,11 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
     var cols = [["n", "#"], ["gun", "Gun & setup"]];
     var one = state.kinds.length === 1;
     CATS.filter(function (c) { return state.kinds.indexOf(c[0]) >= 0; }).forEach(function (c) { cols.push([c[0], one ? c[2] : c[1]]); });
-    cols.push(["fm", "Fire modes"]);
+    cols.push(["fm", "Fire modes"], ["fr", "Fire rate"]);
     return "<tr>" + cols.map(function (c) {
       var sortable = c[0] !== "n" && c[0] !== "fm";
       var on = state.sort === c[0];
-      return '<th scope="col"' + (sortable ? ' data-sort="' + c[0] + '"' : "") + ' class="' + (on ? "sorted " : "") + (c[0] === "fm" ? "fm-col" : c[0] === "n" ? "num-col" : c[0] === "gun" ? "gun-col" : "") + '">' + c[1] +
+      return '<th scope="col"' + (sortable ? ' data-sort="' + c[0] + '"' : "") + ' class="' + (on ? "sorted " : "") + (c[0] === "fm" || c[0] === "fr" ? "fm-col" : c[0] === "n" ? "num-col" : c[0] === "gun" ? "gun-col" : "") + '">' + c[1] +
         (on ? '<span class="arr">' + (state.dir > 0 ? "▼" : "▲") + "</span>" : "") + "</th>";
     }).join("") + "</tr>";
   }
@@ -299,18 +303,18 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
     var present = base.map(function (x) { return x.r; });
     renderGroups(present);
     if (!$("groupChips").querySelector("button.on")) { state.group = "all"; renderGroups(present); }
-    if (state.sort && state.sort !== "gun" && state.kinds.indexOf(state.sort) < 0) state.sort = null;
+    if (state.sort && state.sort !== "gun" && state.sort !== "fr" && state.kinds.indexOf(state.sort) < 0) state.sort = null;
     var rows = currentRows(base);
     var keys = state.kinds;
     $("tbl").tHead.innerHTML = head();
     $("tbl").tBodies[0].innerHTML = rows.length ? rows.map(function (x, n) {
       var r = x.r;
       var atts = r.s.map(function (a, i) { return a ? '<span class="att"><i>' + SLOTS[i] + "</i>" + esc(a) + "</span>" : ""; }).join("");
-      return "<tr><td class=\"num\">" + (n + 1) + "</td><td><span class=\"gun\">" + esc(r.g) + '</span><span class="meta">' + esc((CLASS_NAME[r.c] || r.c).replace(/s$/, "")) + (r.r && r.r !== "N/A" ? " · rank " + esc(r.r) : "") + "</span>" +
+      return "<tr><td class=\"num\">" + (n + 1) + "</td><td><span class=\"gun\">" + esc(r.g) + '</span><span class="meta">' + esc((CLASS_NAME[r.c] || r.c).replace(/s$/, "")) + (r.r && r.r !== "N/A" ? " · rank " + esc(r.r) : "") + (r.fr ? '<span class="rpm-m"> · ' + (/ \(/.test(r.fr) ? esc(r.fr).replace(/ \(/, " rpm (") : esc(r.fr) + " rpm") + "</span>" : "") + "</span>" +
         '<div class="atts">' + (atts || '<span class="none">No attachments</span>') + "</div></td>" +
         keys.map(function (k) { return rangeCell(r.v[k]); }).join("") +
-        '<td class="fm fm-col">' + esc(r.f) + "</td></tr>";
-    }).join("") : '<tr><td colspan="' + (keys.length + 3) + '" class="empty">Nothing matches. Try another gun type, or turn off Short list.</td></tr>';
+        '<td class="fm fm-col">' + esc(r.f) + '</td><td class="fr fm-col">' + (r.fr ? (/ \(/.test(r.fr) ? esc(r.fr).replace(/ \(/, '<span class="u">rpm</span> (') : esc(r.fr) + '<span class="u">rpm</span>') : "–") + "</td></tr>";
+    }).join("") : '<tr><td colspan="' + (keys.length + 4) + '" class="empty">Nothing matches. Try another gun type, or turn off Short list.</td></tr>';
     $("count").textContent = rows.length + (rows.length === 1 ? " setup" : " setups");
     writeHash();
   }
