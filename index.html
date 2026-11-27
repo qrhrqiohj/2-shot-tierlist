@@ -44,6 +44,15 @@ h1 { font-size: 28px; line-height: 1.15; margin: 0; letter-spacing: -.01em; }
 .seg button { border: 0; background: none; color: var(--text2); font: inherit; font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
 .seg button:hover { color: var(--text); }
 .seg button.on { background: var(--accent); color: var(--accent-ink); }
+.kinds { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kinds .lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); margin-right: 2px; }
+.kinds button { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text2); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
+.kinds button:hover { color: var(--text); }
+.kinds button .box { width: 15px; height: 15px; border-radius: 4px; border: 2px solid var(--text3); display: inline-grid; place-items: center; }
+.kinds button.on { color: var(--text); border-color: var(--accent); }
+.kinds button.on .box { background: var(--accent); border-color: var(--accent); }
+.kinds button.on .box::after { content: ""; width: 7px; height: 4px; border: solid var(--accent-ink); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.kinds button.locked { cursor: default; }
 .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; user-select: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; }
 .switch input { appearance: none; width: 34px; height: 20px; border-radius: 999px; background: var(--bar-bg); position: relative; margin: 0; cursor: pointer; transition: background .15s; }
 .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
@@ -121,7 +130,7 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
       <span class="badge" id="dataBadge"></span>
       <button class="theme" id="themeBtn" type="button" title="Switch light / dark">Theme</button>
     </div>
-    <p class="lede">Every gun setup that can kill in two shots, and how far away it still can. Pick a kill type, then a gun type. Longest range first.</p>
+    <p class="lede">Every gun setup that can kill in two shots, and how far away it still can. Switch on the kill types you care about, pick a gun type, and it sorts longest range first.</p>
     <div class="facts">
       <div class="fact"><b>The number</b>The furthest distance, in studs, that two hits still kill. Higher is better.</div>
       <div class="fact"><b>Reading ranges</b><code>inf</code> any distance · <code>97+</code> from 97 on · <code>120–400</code> only in between</div>
@@ -132,7 +141,7 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
 
   <div class="controls" role="region" aria-label="Filters">
     <div class="row">
-      <div class="seg" id="viewSeg" role="tablist" aria-label="Kill type"></div>
+      <div class="kinds" id="kinds" role="group" aria-label="Kill types"></div>
       <label class="switch" title="Best setups only: no shotguns, no Gyrojets, no semi-only primaries, no joke ammo"><input type="checkbox" id="shortList" checked> Short list</label>
     </div>
     <div class="row">
@@ -150,7 +159,7 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
     <summary>How this list was made</summary>
     <ul>
       <li><b>What counts:</b> two hits to the torso, one torso + one limb, two limbs, or two to the head. Every gun and conversion, every way to set it up (ammo, barrels, conversions, fire-mode mods) as its own row.</li>
-      <li><b>All four view:</b> one real setup per row, with the barrel that works best in column order (torso first). The single kill-type views each use the setup that gets that kill type furthest.</li>
+      <li><b>Kill types:</b> with two or more switched on, each row is one real setup, with the barrel that works best in column order (torso first), sorted by the first kill type, then the next. With just one on, each row is the setup that gets that kill type furthest.</li>
       <li><b>Left out everywhere:</b> snipers, DMRs and shotguns without full auto or burst, regular suppressors, joke attachments, admin and golden guns.</li>
       <li><b>Short list:</b> also drops shotguns and pellet ammo, primaries that can't fire auto or burst, Gyrojets (their rockets get stronger with range), and blanks / darts / rubber ammo. Each gun keeps its default setup plus its single best setup, and the best setup of each conversion.</li>
       <li><b>Single bullets</b> are worked out from the damage fall-off. <b>Pellets</b> count only where two shots kill at least 80% of the time, with each pellet landing where it spreads. A range that only stops because the bullet despawns shows as <code>inf</code>.</li>
@@ -160,18 +169,18 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
   <footer id="foot"></footer>
 </div>
 
-<script src="data.js?v=4199322a52"></script>
+<script src="data.js?v=73178a94c2"></script>
 <script>
 (function () {
   "use strict";
   var D = window.TIERLIST;
-  var VIEWS = [["all", "All four"], ["t", "2 Torso"], ["tl", "1 Torso + 1 Limb"], ["l", "2 Limb"], ["h", "2 Head"]];
-  var CATS = [["t", "2 Torso"], ["tl", "1T + 1L"], ["l", "2 Limb"], ["h", "2 Head"]];
+  var CATS = [["t", "2 Torso", "2 Torso"], ["tl", "1T + 1L", "1 Torso + 1 Limb"], ["l", "2 Limb", "2 Limb"], ["h", "2 Head", "2 Head"]];
+  var ALL_KINDS = CATS.map(function (c) { return c[0]; });
   var CLASS_ORDER = ["ASSAULT RIFLE", "BATTLE RIFLE", "CARBINE", "SHOTGUN", "PDW", "DMR", "LMG", "SNIPER RIFLE", "PISTOLS", "MACHINE PISTOLS", "REVOLVERS", "OTHER"];
   var CLASS_NAME = { "ASSAULT RIFLE": "Assault rifles", "BATTLE RIFLE": "Battle rifles", "CARBINE": "Carbines", "SHOTGUN": "Shotguns", "PDW": "PDWs", "DMR": "DMRs", "LMG": "LMGs", "SNIPER RIFLE": "Sniper rifles", "PISTOLS": "Pistols", "MACHINE PISTOLS": "Machine pistols", "REVOLVERS": "Revolvers", "OTHER": "Other" };
   var SLOTS = ["Optics", "Barrel", "Underbarrel", "Other", "Ammo"];
   var BAR_MAX = 250; // studs at full bar width (inf is always full)
-  var state = { view: "all", short: true, group: "all", q: "", sort: null, dir: 1 };
+  var state = { kinds: ALL_KINDS.slice(), short: true, group: "all", q: "", sort: null, dir: 1 };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -179,24 +188,28 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
   // ----- state in the URL hash, so a view can be linked to directly
   function readHash() {
     var h = new URLSearchParams(location.hash.slice(1));
-    if (h.has("view") && VIEWS.some(function (v) { return v[0] === h.get("view"); })) state.view = h.get("view");
+    // kinds=t,tl,l,h (older links: view=t ... or view=all)
+    var ks = (h.get("kinds") || (h.has("view") && h.get("view") !== "all" ? h.get("view") : "")).split(",").filter(function (k) { return ALL_KINDS.indexOf(k) >= 0; });
+    state.kinds = ks.length ? ALL_KINDS.filter(function (k) { return ks.indexOf(k) >= 0; }) : ALL_KINDS.slice();
     if (h.has("list")) state.short = h.get("list") !== "all";
     if (h.has("group")) state.group = h.get("group");
     state.q = h.get("q") || "";
   }
   function writeHash() {
     var h = new URLSearchParams();
-    h.set("view", state.view);
+    h.set("kinds", state.kinds.join(","));
     h.set("list", state.short ? "short" : "all");
     h.set("group", state.group);
     if (state.q) h.set("q", state.q);
-    history.replaceState(null, "", "#" + h.toString());
+    history.replaceState(null, "", "#" + h.toString().replace(/%2C/g, ","));
   }
 
   // ----- controls
-  function renderViews() {
-    $("viewSeg").innerHTML = VIEWS.map(function (v) {
-      return '<button type="button" role="tab" data-v="' + v[0] + '" aria-selected="' + (state.view === v[0]) + '" class="' + (state.view === v[0] ? "on" : "") + '">' + v[1] + "</button>";
+  function renderKinds() {
+    $("kinds").innerHTML = '<span class="lbl">Kill types</span>' + CATS.map(function (c) {
+      var on = state.kinds.indexOf(c[0]) >= 0, last = on && state.kinds.length === 1;
+      return '<button type="button" data-k="' + c[0] + '" aria-pressed="' + on + '" class="' + (on ? "on" : "") + (last ? " locked" : "") + '"' +
+        (last ? ' title="At least one kill type stays on"' : "") + '><span class="box"></span>' + c[2] + "</button>";
     }).join("");
   }
   function renderGroups(rows) {
@@ -211,25 +224,45 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
   // ----- data selection
   function rangeKey(v) { return v ? [v[1], -v[2], v[3]] : [-1, 0, 0]; }  // reach, closer start, length: higher is better
   function cmpKeys(a, b) { for (var i = 0; i < a.length; i++) { if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; } return 0; }
-  function currentRows() {
-    var rows = D.views[state.view] || [];
-    var q = state.q.trim().toLowerCase();
-    var out = [];
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      if (state.short && !r.sl) continue;
-      if (state.group === "primary" && !r.p) continue;
-      if (state.group === "secondary" && r.p) continue;
-      if (state.group !== "all" && state.group !== "primary" && state.group !== "secondary" && r.c !== state.group) continue;
-      if (q && (r.g + " " + r.s.join(" ") + " " + r.f).toLowerCase().indexOf(q) < 0) continue;
-      out.push({ r: r, i: i });
+  function kindKey(r) {
+    var k = [];
+    state.kinds.forEach(function (c) { k = k.concat(rangeKey(r.v[c])); });
+    return k;
+  }
+  // every row for the kill types switched on, best first; with Short list on, only
+  // eligible rows, and per gun its best setup for these kill types plus the default
+  function baseRows() {
+    var single = state.kinds.length === 1;
+    var src = D.views[single ? state.kinds[0] : "all"] || [];
+    var rows = [];
+    for (var i = 0; i < src.length; i++) {
+      var r = src[i];
+      if (state.kinds.some(function (k) { return r.v[k]; })) rows.push({ r: r, i: i, k: kindKey(r) });
     }
+    rows.sort(function (a, b) { return -cmpKeys(a.k, b.k) || a.i - b.i; });
+    if (!state.short) return rows;
+    var seen = {}, keep = [];
+    rows.forEach(function (x) {
+      if (!x.r.e) return;
+      if (!seen[x.r.id]) { seen[x.r.id] = true; keep.push(x); }
+      else if (x.r.d) keep.push(x);
+    });
+    return keep;
+  }
+  function currentRows(base) {
+    var q = state.q.trim().toLowerCase();
+    var out = base.filter(function (x) {
+      var r = x.r;
+      if (state.group === "primary" && !r.p) return false;
+      if (state.group === "secondary" && r.p) return false;
+      if (state.group !== "all" && state.group !== "primary" && state.group !== "secondary" && r.c !== state.group) return false;
+      return !q || (r.g + " " + r.s.join(" ") + " " + r.f).toLowerCase().indexOf(q) >= 0;
+    });
     if (state.sort) {
       var k = state.sort, dir = state.dir;
       out.sort(function (a, b) {
         var c;
         if (k === "gun") c = a.r.g.localeCompare(b.r.g) * dir;
-        else if (k === "rank") c = ((parseFloat(a.r.r) || 1e9) - (parseFloat(b.r.r) || 1e9)) * dir;
         else c = -cmpKeys(rangeKey(a.r.v[k]), rangeKey(b.r.v[k])) * dir;
         return c || a.i - b.i;
       });
@@ -250,7 +283,8 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
   }
   function head() {
     var cols = [["n", "#"], ["gun", "Gun & setup"]];
-    (state.view === "all" ? CATS : CATS.filter(function (c) { return c[0] === state.view; })).forEach(function (c) { cols.push([c[0], state.view === "all" ? c[1] : "2-shot range"]); });
+    var one = state.kinds.length === 1;
+    CATS.filter(function (c) { return state.kinds.indexOf(c[0]) >= 0; }).forEach(function (c) { cols.push([c[0], one ? c[2] : c[1]]); });
     cols.push(["fm", "Fire modes"]);
     return "<tr>" + cols.map(function (c) {
       var sortable = c[0] !== "n" && c[0] !== "fm";
@@ -260,12 +294,14 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
     }).join("") + "</tr>";
   }
   function render() {
-    var all = D.views[state.view] || [];
-    renderViews();
-    renderGroups(state.short ? all.filter(function (r) { return r.sl; }) : all);
-    if (!$("groupChips").querySelector("button.on")) { state.group = "all"; renderGroups(all); }
-    var rows = currentRows();
-    var keys = state.view === "all" ? CATS.map(function (c) { return c[0]; }) : [state.view];
+    renderKinds();
+    var base = baseRows();
+    var present = base.map(function (x) { return x.r; });
+    renderGroups(present);
+    if (!$("groupChips").querySelector("button.on")) { state.group = "all"; renderGroups(present); }
+    if (state.sort && state.sort !== "gun" && state.kinds.indexOf(state.sort) < 0) state.sort = null;
+    var rows = currentRows(base);
+    var keys = state.kinds;
     $("tbl").tHead.innerHTML = head();
     $("tbl").tBodies[0].innerHTML = rows.length ? rows.map(function (x, n) {
       var r = x.r;
@@ -280,10 +316,11 @@ footer { color: var(--text3); font-size: 13px; padding: 0 0 40px; }
   }
 
   // ----- wiring
-  $("viewSeg").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    state.view = b.dataset.v;
-    if (state.sort && state.sort !== "gun" && state.sort !== "rank") state.sort = null;
+  $("kinds").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-k]"); if (!b) return;
+    var k = b.dataset.k, at = state.kinds.indexOf(k);
+    if (at >= 0) { if (state.kinds.length === 1) return; state.kinds.splice(at, 1); }
+    else state.kinds = ALL_KINDS.filter(function (x) { return x === k || state.kinds.indexOf(x) >= 0; });
     render();
   });
   $("groupChips").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; state.group = b.dataset.g; render(); });
